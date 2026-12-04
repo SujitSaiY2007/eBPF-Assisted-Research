@@ -124,7 +124,7 @@ ax.annotate("A3: about 25 \u00b5s\nper event", xy=(stats("A3")["B"][0], stats("A
             xytext=(1200, 43), fontsize=6, color="#C2185B", arrowprops=dict(arrowstyle="-", color="#C2185B", lw=0.6))
 ax.annotate("B4: 180 events/s,\nno measurable loss", xy=(180, 0.5), xytext=(1200, 18.5), fontsize=6, color="#7B5EA7",
             arrowprops=dict(arrowstyle="-", color="#7B5EA7", lw=0.6))
-ax.set_xlabel("Recorded events per second (configuration B)")
+ax.set_xlabel("Recorded events per second\n(large markers: config. B; small: own config.)")
 ax.set_ylabel("Throughput loss vs. configuration A (%)")
 ax.set_xlim(0, 52000); ax.set_ylim(-3, 68)
 ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{int(v/1000)}k" if v else "0"))
@@ -180,15 +180,15 @@ def q(vals): v = np.array([x for x in vals if x is not None], float); return np.
 D = [r for r in sel("D") if r["prediction"] == 1]
 Es = [r for r in sel("E") if r["enforcement"]["mitigation_triggered"]]
 rows = [
-    ("Probe: syscall to in-kernel decision", "D", q([r["latency"]["kernel_decision_us"] for r in D])),
-    ("Alert: decision to consumer", "D", q([r["latency"]["alert_to_user_us"] for r in D])),
-    ("Event transfer: probe to consumer", "B", q([r["telemetry"]["telemetry_transfer_latency_us"] for r in R if r["config_id"] != "A"])),
-    ("Float inference, one window (Python)", "C", q([r["latency"]["inference_latency_us"] for r in sel("C")])),
-    ("Feature aggregation, whole run (Python)", "C", q([r["latency"]["feature_aggregation_us"] for r in R if r["config_id"] in "CE"])),
-    ("cgroup freeze: request to frozen", "E", q([r["enforcement"]["mitigation_latency_ms"] * 1000 for r in Es])),
-    ("cgroup thaw: request to thawed", "E", q([r["enforcement"]["rollback_time_ms"] * 1000 for r in Es])),
+    ("Probe: syscall to in-kernel decision\n(D, 20 flagged runs)", "D", q([r["latency"]["kernel_decision_us"] for r in D])),
+    ("Alert: decision to consumer\n(D, 20 flagged runs)", "D", q([r["latency"]["alert_to_user_us"] for r in D])),
+    ("Event transfer: probe to consumer\n(B to E, 280 runs, per-run mean)", "B", q([r["telemetry"]["telemetry_transfer_latency_us"] for r in R if r["config_id"] != "A"])),
+    ("Float scoring, one window (Python)\n(C, 70 runs, per-run mean)", "C", q([r["latency"]["inference_latency_us"] for r in sel("C")])),
+    ("Feature aggregation, whole run (Python)\n(C and E, 140 runs)", "C", q([r["latency"]["feature_aggregation_us"] for r in R if r["config_id"] in "CE"])),
+    ("cgroup freeze: request to frozen\n(E, 20 flagged runs)", "E", q([r["enforcement"]["mitigation_latency_ms"] * 1000 for r in Es])),
+    ("cgroup thaw: request to thawed\n(E, 20 flagged runs)", "E", q([r["enforcement"]["rollback_time_ms"] * 1000 for r in Es])),
 ]
-fig, ax = plt.subplots(figsize=(7.16, 2.55))
+fig, ax = plt.subplots(figsize=(7.16, 3.3))
 yy = np.arange(len(rows))[::-1]
 for y, (name, c, (med, p95)) in zip(yy, rows):
     ax.barh(y, med, color=CFG[c], height=0.62, edgecolor="white", lw=0.4)
@@ -201,7 +201,7 @@ ax.set_yticks(yy); ax.set_yticklabels([r[0] for r in rows])
 ax.set_xlabel("Latency, log scale (bar = median, whisker = 95th percentile)")
 ax.grid(axis="x", alpha=0.25, lw=0.4)
 ax.legend(handles=[Rectangle((0, 0), 1, 1, color=CFG[k]) for k in "DBCE"],
-          labels=["Config D (in kernel)", "Configs B to E (transport)", "Config C (user space)", "Config E (containment)"],
+          labels=["In kernel (D)", "Transport (B to E)", "User space (C, E)", "Containment (E)"],
           loc="lower right", frameon=True, framealpha=0.95)
 fig.savefig(OUT + "fig4_latency.pdf", bbox_inches="tight", pad_inches=0.03)
 fig.savefig(OUT + "fig4_latency.png", dpi=170, bbox_inches="tight", pad_inches=0.03)
@@ -266,16 +266,66 @@ frz = [r["enforcement"]["mitigation_latency_ms"] for r in order]
 x = np.arange(len(order))
 a2.bar(x, proc, color=CFG["C"], label="Feature aggregation and scoring (Python)", edgecolor="white", lw=0.3)
 a2.bar(x, frz, bottom=proc, color=CFG["E"], label="Freeze (cgroup v2)", edgecolor="white", lw=0.3)
-a2.set_xlabel("Flagged runs, sorted by total time"); a2.set_ylabel("Time to confirmed freeze (ms)")
+a2.set_xlabel("Flagged runs, sorted by total time"); a2.set_ylabel("Aggregation, scoring and freeze (ms)")
 a2.set_xticks([])
 tot = [p + f for p, f in zip(proc, frz)]
 share = np.median([f / t for f, t in zip(frz, tot)]) * 100
 a2.text(0.5, max(tot) * 0.62, f"The freeze itself is a median\n{share:.2f}% of the total.", fontsize=6.2, color="#8E3B8E",
         bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="#CC79A7", lw=0.6))
-a2.set_title("(b) Where the time goes before containment", loc="left")
+a2.set_title("(b) Post-run processing before the freeze", loc="left")
 a2.legend(loc="upper left", frameon=True, fontsize=5.8)
 fig.tight_layout(w_pad=1.5)
 fig.savefig(OUT + "fig6_containment.pdf", bbox_inches="tight", pad_inches=0.03)
 fig.savefig(OUT + "fig6_containment.png", dpi=170, bbox_inches="tight", pad_inches=0.03)
 plt.close(fig)
 print("share median freeze %", share, "n", len(Es))
+
+# ---------------------------------------------------------------- Fig 7
+# Coverage of the seven measurements of this study by the studies of Table I. The cells are the first
+# seven columns of Table V, coded from literature/evidence_extraction.md (Y = reported, P = reported in
+# part or for a different object, N = not reported).
+COLS = ["Container\nsyscall\ntelemetry", "Telemetry\nloss\nmeasured", "Overhead\nreported", "Same-model\nplacement\ncompared",
+        "Decision\nlatency\nreported", "Unseen\nattack\ntested", "Containment\ntime\nreported"]
+STUDIES = [  # in the order of Table V; ties in the figure keep this order
+    ("Remya et al. (2025)", "PNYNPNN"),
+    ("Zehra et al. (2025)", "YNYNPNP"),
+    ("R. Kim et al. (2025)", "YNYNNNN"),
+    ("Hara and Sasabe (2024)", "NNPPPNN"),
+    ("Anand et al. (2025)", "NNNNNNN"),
+    ("Taguchi et al. (2026)", "NNPNPNN"),
+    ("Shin et al. (2024)", "YNNNNNN"),
+    ("Zhou et al. (2026)", "PNYNNNN"),
+    ("Ryu et al. (2026)", "YNYNNNN"),
+    ("Rohliyanto and Utami (2026)", "NNYNPNN"),
+    ("Yoon et al. (2026)", "YNYNNPN"),
+    ("Mitchell et al. (2024)", "PNNNNNN"),
+]
+STUDIES = sorted(STUDIES, key=lambda s_: (-sum(c != "N" for c in s_[1]), -s_[1].count("Y")))
+STUDIES.append(("This study", "YYYYYYY"))
+FILL = {"Y": "#0B6E4F", "P": "#8FD1B5", "N": "#ECECEC"}
+TXT = {"Y": ("Yes", "white", "bold"), "P": ("Part.", "#1E3D33", "normal"), "N": ("NR", "#333333", "normal")}
+n = len(STUDIES)
+fig, ax = plt.subplots(figsize=(7.16, 3.75))
+for i, (name, code) in enumerate(STUDIES):
+    y = n - 1 - i - (0.15 if name == "This study" else 0)
+    for j, c in enumerate(code):
+        ax.add_patch(Rectangle((j + 0.05, y + 0.07), 0.9, 0.86, color=FILL[c], lw=0))
+        t, col, wt = TXT[c]
+        ax.text(j + 0.5, y + 0.5, t, ha="center", va="center", fontsize=6.4, color=col, fontweight=wt)
+    k = sum(c != "N" for c in code)
+    last = name == "This study"
+    ax.text(-0.12, y + 0.5, name, ha="right", va="center", fontsize=7, fontweight="bold" if last else "normal")
+    ax.text(7.18, y + 0.5, f"{k} of 7", ha="left", va="center", fontsize=6.8,
+            color="#0B6E4F" if last else "#333333", fontweight="bold" if last else "normal")
+ax.add_patch(Rectangle((0.0, -0.15 + 0.02), 7.0, 0.96, fill=False, ec="#0B6E4F", lw=1.4))
+for j, c in enumerate(COLS):
+    ax.text(j + 0.5, n + 0.05, c, ha="center", va="bottom", fontsize=6.4, linespacing=1.05)
+ax.text(7.18, n + 0.05, "Measured\nat least\npartly", ha="left", va="bottom", fontsize=6.4, linespacing=1.05)
+ax.set_xlim(-0.1, 7.9); ax.set_ylim(-1.05, n + 1.25)
+ax.axis("off")
+ax.legend(handles=[Rectangle((0, 0), 1, 1, color=FILL[k_]) for k_ in "YPN"],
+          labels=["Reported", "Partly, or for a different object", "Not reported (NR)"],
+          loc="lower center", bbox_to_anchor=(0.45, -0.02), ncol=3, frameon=False, fontsize=6.6)
+fig.savefig(OUT + "fig7_coverage.pdf", bbox_inches="tight", pad_inches=0.03)
+fig.savefig(OUT + "fig7_coverage.png", dpi=170, bbox_inches="tight", pad_inches=0.03)
+plt.close(fig)

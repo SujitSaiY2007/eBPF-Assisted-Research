@@ -16,14 +16,14 @@ We built one pipeline (cgroup-scoped syscall tracing, ring-buffer transport, cou
 
 | Result | Value |
 | --- | --- |
-| Telemetry cost per recorded event | 12 to 15 µs (file, process), about 25 µs (connection) |
+| Telemetry cost per recorded event (amortized over the workload) | 12 to 15 µs (file, process), about 25 µs (connection) |
 | Throughput loss | none measurable at 180 events/s; 54% to 57% at 48,000 events/s |
-| Events lost | 0 of 8.87 million |
-| In-kernel Q16.16 classifier | no measurable overhead; agrees with the user-space classifier on every run |
+| Recorded events lost in transport | 0 of 8.87 million |
+| In-kernel Q16.16 scoring | no overhead distinguishable from run-to-run variation; same run-level decision as user-space scoring on every run |
 | In-kernel alert latency | median 11.4 µs after the triggering syscall (about 20 µs to user space) |
 | User-space feature path | median 9.1 ms after the run |
-| Detection | all 20 trained-anomaly runs flagged, no false positives; held-out connection burst missed in all 10 runs |
-| cgroup freeze | median 0.044 ms |
+| Detection | all 20 trained-anomaly runs flagged, no false positives; held-out connection burst missed in all 10 runs (overall recall 20 of 30) |
+| cgroup freeze of an idle container | median 0.044 ms |
 
 ## Repository layout
 
@@ -32,7 +32,7 @@ We built one pipeline (cgroup-scoped syscall tracing, ring-buffer transport, cou
 ├── paper/                     Manuscript sources (LaTeX) and figure script
 │   ├── main.tex, sec_*.tex    Sections of the paper
 │   ├── references.bib
-│   ├── make_figures.py        Draws Figs. 1 to 6 from experiments/raw
+│   ├── make_figures.py        Draws Figs. 1 to 7 (1 to 6 from experiments/raw)
 │   ├── figures/               Generated figures (PDF and PNG)
 │   └── build.sh               pdflatex + biber build
 ├── prototype/                 The system under test
@@ -63,17 +63,19 @@ We built one pipeline (cgroup-scoped syscall tracing, ring-buffer transport, cou
 | Section V-E, Calibration | `experiments/scripts/calibrate_model.py`, `experiments/calibration/` |
 | Section V-G, Telemetry validation | `prototype/tests/`, `experiments/superseded/` |
 | Section VI, Results and Figs. 1 to 6 | `experiments/raw/`, `experiments/processed/`, `paper/make_figures.py` |
-| Section VI-F, Comparison with existing work | `literature/evidence_extraction.md` |
+| Section VI-B, overhead comparison between configurations | `experiments/scripts/overhead_equivalence.py` |
+| Section VI-F, Table V and Fig. 7, comparison with existing work | `literature/evidence_extraction.md`, `paper/make_figures.py` |
 
 ## Reproducing the results
 
 **Check the published data (any machine with Python 3.12):**
 
 ```bash
-pip install numpy scikit-learn matplotlib
+pip install numpy scikit-learn matplotlib scipy
 python3 experiments/scripts/validate_matrix.py     # checks all 350 records
 python3 experiments/scripts/process_results.py     # regenerates experiments/processed/
 python3 paper/make_figures.py                       # regenerates paper/figures/
+python3 experiments/scripts/overhead_equivalence.py experiments/raw   # Section VI-B ratios (needs scipy)
 bash prototype/tests/run_unit_tests.sh              # unit tests (live-kernel tests skip without root)
 ```
 
