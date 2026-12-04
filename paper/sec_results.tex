@@ -34,8 +34,8 @@ A3 connection burst & 10{,}806 & 24.9 & 14{,}659 $\pm$ 1{,}314 & $-26.9\%$ & $-2
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.93\textwidth]{figures/fig3_throughput.pdf}
-\caption{Change in throughput relative to configuration A (mean of 10 runs). Whiskers show one standard deviation of the run values, relative to the mean of A. The numbers above the axis give the mean change. The recorded event rate of each workload (configuration B) is shown below its name.}
+\includegraphics[width=0.93\textwidth]{figures/fig2_throughput.pdf}
+\caption{Throughput change of each workload relative to configuration A across configurations A to E (mean of 10 runs; A is the uninstrumented baseline and is 0\% by definition). The loss follows the workload: the file workloads B2 and A2 lose the most, while the B4 client-server workload is barely affected. Standard deviations and recorded event rates are given in Table~\ref{tab:overhead}.}
 \label{fig:throughput}
 \end{figure*}
 
@@ -45,7 +45,7 @@ The overhead tracks the event rate, not the type of workload. In configuration B
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig2_overhead_model.pdf}
+\includegraphics[width=\columnwidth]{figures/fig3_overhead_model.pdf}
 \caption{Throughput loss against recorded event rate. Large markers show configuration B, small markers show C, D and E. The band is the loss predicted by a fixed cost of 12 to 15~\textmu s per event. A3 lies above the band at about 25~\textmu s per event.}
 \label{fig:model}
 \end{figure}

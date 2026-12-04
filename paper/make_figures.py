@@ -98,7 +98,7 @@ fig.savefig(OUT + "fig1_pipeline.pdf", bbox_inches="tight", pad_inches=0.03)
 fig.savefig(OUT + "fig1_pipeline.png", dpi=170, bbox_inches="tight", pad_inches=0.03)
 plt.close(fig)
 
-# ---------------------------------------------------------------- Fig 2
+# ---------------------------------------------------------------- Fig 3
 def stats(w):
     a = np.mean([ops(r) for r in sel("A", w)])
     out = {}
@@ -134,36 +134,45 @@ mk = [Line2D([], [], marker=m, ls="", color="#555555", alpha=0.6, ms=3.5, label=
       (("C", "s"), ("D", "^"), ("E", "D"))]
 ax.legend(h + mk, l + [m.get_label() for m in mk], loc="lower right", frameon=True, framealpha=0.95, ncol=1,
           fontsize=5.4, borderpad=0.4, labelspacing=0.28, handletextpad=0.4)
-fig.savefig(OUT + "fig2_overhead_model.pdf", bbox_inches="tight", pad_inches=0.03)
-fig.savefig(OUT + "fig2_overhead_model.png", dpi=190, bbox_inches="tight", pad_inches=0.03)
+fig.savefig(OUT + "fig3_overhead_model.pdf", bbox_inches="tight", pad_inches=0.03)
+fig.savefig(OUT + "fig3_overhead_model.png", dpi=190, bbox_inches="tight", pad_inches=0.03)
 plt.close(fig)
 
-# ---------------------------------------------------------------- Fig 3
-fig, ax = plt.subplots(figsize=(7.16, 2.55))
+# ---------------------------------------------------------------- Fig 2
+# Throughput change relative to A, traced across configurations A to E (one line per workload).
+fig, ax = plt.subplots(figsize=(7.16, 3.1))
 wls = ["B2", "B3", "B4", "A1", "A2", "A3"]
-bw = 0.19
-for j, c in enumerate("BCDE"):
-    m, e = [], []
-    for w in wls:
-        a = np.mean([ops(r) for r in sel("A", w)])
-        v = [ops(r) for r in sel(c, w)]
-        m.append((np.mean(v) / a - 1) * 100); e.append(np.std(v, ddof=1) / a * 100)
-    xs_ = np.arange(len(wls)) + (j - 1.5) * bw
-    ax.bar(xs_, m, bw, yerr=e, color=CFG[c], capsize=1.5, error_kw=dict(lw=0.6, ecolor="#222222"),
-           label={"B": "B telemetry only", "C": "C float classifier", "D": "D in-kernel classifier",
-                  "E": "E float classifier + freeze"}[c], edgecolor="white", lw=0.3)
-    for x_, m_ in zip(xs_, m):
-        yy_ = 1.4 + (3.4 * (j % 2) if abs(m_) < 2 else 0)
-        ax.text(x_, yy_, f"{m_:+.0f}" if abs(m_) >= 2 else f"{m_:+.1f}", ha="center", va="bottom", fontsize=5.3, color=CFG[c], fontweight="bold")
-ax.axhline(0, color="black", lw=0.7)
-ax.set_xticks(range(len(wls)))
-ax.set_xticklabels([f"{WLN[w]}\n({round(np.mean([r['telemetry']['workload_events']/r['resources']['workload_duration_seconds'] for r in sel('B', w)])):,} events/s)" for w in wls])
+MK = {"B2": "s", "B3": "o", "B4": "D", "A1": "^", "A2": "v", "A3": "P"}
+cfgs = "ABCDE"
+vals = {}
+for w in wls:
+    a = np.mean([ops(r) for r in sel("A", w)])
+    vals[w] = [0.0] + [(np.mean([ops(r) for r in sel(c, w)]) / a - 1) * 100 for c in "BCDE"]
+    ax.plot(range(5), vals[w], color=WLC[w], marker=MK[w], ms=4.2, lw=1.1, label=WLN[w], zorder=3)
+# value labels above each marker on a white background; a label that would collide with another
+# label or marker goes below its marker instead
+for i in range(1, 5):
+    marks = [vals[w][i] for w in wls]
+    placed = []
+    for v, w in sorted(((vals[w][i], w) for w in wls), reverse=True):
+        for y in (v + 2.6, v - 2.8, v - 5.6):
+            if all(abs(y - p_) >= 2.9 for p_ in placed) and all(abs(y - m_) >= 1.6 for m_ in marks):
+                break
+        placed.append(y)
+        ax.text(i, y, f"{v:+.1f}%", fontsize=5.6, color=WLC[w], va="center", ha="center", zorder=5,
+                bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.9))
+ax.axhline(0, color="black", lw=0.6, zorder=1)
+ax.set_xticks(range(5))
+ax.set_xticklabels(["A\nbaseline", "B\ntelemetry only", "C\nfloat classifier", "D\nin-kernel classifier",
+                    "E\nfloat classifier + freeze"])
+ax.set_xlim(-0.25, 4.35)
+ax.set_ylim(-62, 7)
 ax.set_ylabel("Change in throughput vs. A (%)")
-ax.set_ylim(-66, 10)
-ax.grid(axis="y", alpha=0.25, lw=0.4)
-ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=4, frameon=False)
-fig.savefig(OUT + "fig3_throughput.pdf", bbox_inches="tight", pad_inches=0.03)
-fig.savefig(OUT + "fig3_throughput.png", dpi=170, bbox_inches="tight", pad_inches=0.03)
+ax.set_xlabel("Configuration")
+ax.grid(alpha=0.25, lw=0.4)
+ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=6, frameon=False, handlelength=2.2, columnspacing=1.2)
+fig.savefig(OUT + "fig2_throughput.pdf", bbox_inches="tight", pad_inches=0.03)
+fig.savefig(OUT + "fig2_throughput.png", dpi=170, bbox_inches="tight", pad_inches=0.03)
 plt.close(fig)
 
 # ---------------------------------------------------------------- Fig 4
