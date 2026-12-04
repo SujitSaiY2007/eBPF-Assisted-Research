@@ -41,5 +41,12 @@ Data and analysis for the paper. Every reported number comes from `raw/`.
 | `validate_matrix.py` | Checks all 350 records for completeness, schema and consistency |
 | `compute_stats.py`, `statistical_analysis.py`, `analyze_run_results.py` | Descriptive statistics over `raw/` |
 | `measure_features.py` | Reports the mean per-window syscall counts of each workload |
+| `overhead_equivalence.py` | Throughput ratios of C, D and E against B with 95% Welch intervals on the log scale and the pooled estimate (paper Section VI-B, Supplementary Table S6a). Usage: `python3 experiments/scripts/overhead_equivalence.py experiments/raw out.json`; needs SciPy |
 
 Run the scripts from the repository root, for example `python3 experiments/scripts/validate_matrix.py`. The paper's figures are drawn by [`../paper/make_figures.py`](../paper/make_figures.py).
+
+## Provenance notes
+
+- `manifests/env_manifest.json` was written on 13 October 2026, when the testbed was set up; the final run records in `raw/` are dated 22 October 2026 and were produced on the same host and toolchain. The workload image was referenced by tag (`python:3.12-slim`); its digest was not recorded.
+- `run_experiments.py` now fails an instrumented run when the consumer's final stats record is missing. This check was added after the experiment (December 2026). The harness that produced the released records fell back to counting the parsed events and to zero reservation failures in that case, and the records cannot show whether the fallback was ever used. `--allow-missing-stats` restores the original behaviour.
+

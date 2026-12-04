@@ -26,6 +26,12 @@ import time
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+
+# Added after the experiment (2026-12-04): fail an instrumented run when the consumer's
+# final stats record is missing, instead of falling back to counting the parsed events.
+# The released records were produced before this check existed. Use --allow-missing-stats
+# to reproduce the original behaviour.
+STRICT_STATS = True
 sys.path.insert(0, str(PROJECT_ROOT))
 sys.path.insert(0, str(PROJECT_ROOT / "prototype"))
 
@@ -260,6 +266,10 @@ def run_single_experiment(
             except Exception:
                 pass
 
+        if config_id != "A" and not stats and STRICT_STATS:
+            raise RuntimeError(f"{run_id}: consumer stats record missing; refusing to infer counters "
+                               "(rerun, or pass --allow-missing-stats)")
+
         gen_events = stats.get("generated", len(events))
         sub_events = stats.get("submitted", len(events))
         res_fails = stats.get("reservation_failures", 0)
@@ -483,7 +493,12 @@ def main():
     parser.add_argument("--configs", nargs="+", default=["A", "B", "C", "D", "E"], help="Configurations to evaluate")
     parser.add_argument("--workloads", nargs="+", default=["B1", "B2", "B3", "B4", "A1", "A2", "A3"], help="Workloads to evaluate")
     parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "experiments" / "raw"), help="Output directory for raw JSON records")
+    parser.add_argument("--allow-missing-stats", action="store_true",
+                        help="Fall back to counting parsed events when the consumer stats record is missing "
+                             "(the behaviour used for the released records)")
     args = parser.parse_args()
+    global STRICT_STATS
+    STRICT_STATS = not args.allow_missing_stats
 
     print("==================================================================")
     print("STAGE 4 — CONTROLLED EXPERIMENTS (IN-KERNEL CONFIG D, RANDOM ORDER)")
