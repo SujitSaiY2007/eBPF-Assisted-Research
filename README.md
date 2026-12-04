@@ -101,6 +101,10 @@ See [`CITATION.cff`](CITATION.cff). Until the paper is published, please cite it
 
 > Sujit Sai Y, Giri Nikhil Vaishnav, Shaik Mohammad Asif, and Ragavan K, "eBPF-Assisted Machine Learning for Cloud-Native Runtime Security: Telemetry Overhead, In-Kernel Inference, and Containment Trade-offs," manuscript under review, 2026.
 
+## License
+
+Released under the [Apache License 2.0](LICENSE).
+
 ## Contact
 
 Corresponding author: Ragavan K, ragavan.k@vit.ac.in

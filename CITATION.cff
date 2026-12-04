@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software or data, please cite the paper below."
 title: "eBPF-Assisted Machine Learning for Cloud-Native Runtime Security: companion code and data"
 repository-code: "https://github.com/SujitSaiY2007/eBPF-Assisted-Research"
+license: Apache-2.0
 authors:
   - name: "Sujit Sai Y"
   - name: "Giri Nikhil Vaishnav"
