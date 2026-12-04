@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software or data, please cite the paper below."
+title: "eBPF-Assisted Machine Learning for Cloud-Native Runtime Security: companion code and data"
+repository-code: "https://github.com/SujitSaiY2007/eBPF-Assisted-Research"
+authors:
+  - name: "Sujit Sai Y"
+  - name: "Giri Nikhil Vaishnav"
+  - name: "Shaik Mohammad Asif"
+  - name: "Ragavan K"
+preferred-citation:
+  type: article
+  title: "eBPF-Assisted Machine Learning for Cloud-Native Runtime Security: Telemetry Overhead, In-Kernel Inference, and Containment Trade-offs"
+  authors:
+    - name: "Sujit Sai Y"
+    - name: "Giri Nikhil Vaishnav"
+    - name: "Shaik Mohammad Asif"
+    - name: "Ragavan K"
+  year: 2026
+  notes: "Manuscript under review"

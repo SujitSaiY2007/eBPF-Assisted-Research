@@ -5,7 +5,7 @@ import os
 from collections import defaultdict
 from pathlib import Path
 
-PROJECT_ROOT = Path("/home/sujitsaiy/cncs")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 RAW_DIR = PROJECT_ROOT / "experiments" / "raw"
 
 MANIFEST_NAMES = {

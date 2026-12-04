@@ -1,194 +1,106 @@
-> **Journal-submission status (2026-10-23):** The journal submission title is **“eBPF-Assisted Machine Learning for Cloud-Native Runtime Security: Telemetry Overhead, In-Kernel Inference, and Containment Trade-offs.”** Requested author line: **Sujit Sai Y, Giri Nikhil Vaishnav, And Shaik Mohammad Asif, and Ragavan K.** The supplied final PDF is the source of truth for the journal version. See [paper/JOURNAL_SUBMISSION_RECORD.md](paper/JOURNAL_SUBMISSION_RECORD.md) for frozen claims and the synchronization boundary. The existing [paper/MAIN_MANUSCRIPT.md](paper/MAIN_MANUSCRIPT.md) is explicitly marked as superseded; the repository is **not yet fully synchronized** until the final PDF and matching editable source are committed. No experiments are to be rerun or results re-evaluated.
+# eBPF-Assisted Machine Learning for Cloud-Native Runtime Security
 
----
+**Telemetry Overhead, In-Kernel Inference, and Containment Trade-offs**
 
-# BACSE203 Computer Networks Case Study — Canonical Source of Truth
+Sujit Sai Y, Giri Nikhil Vaishnav, Shaik Mohammad Asif, and Ragavan K
+School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India
 
-## Topic
-**eBPF-Assisted Machine Learning for Cloud-Native Runtime Security: Telemetry Overhead, Kernel Enforcement, and Detection Trade-offs**
+This repository is the companion artifact for the paper above. It holds the eBPF probe, the user-space consumer and harness, the 350 run records behind every reported number, the processed tables, the script that draws the paper's figures, and the LaTeX sources of the manuscript.
 
----
+> **Paper status:** submitted for journal review. The citation will be updated when the paper is published.
+> All results in the paper come from commit [`d0870ab`](https://github.com/SujitSaiY2007/eBPF-Assisted-Research/tree/d0870ab5ff01040826bee779678aa974a5dfb604). Later commits reorganise files, documentation and script paths only; the run records, manifests, calibration data and processed tables are unchanged.
 
-## Author & Project Details
-- **Student / Author:** Sujit Sai
-- **Course:** BACSE203 Computer Networks Case Study
-- **Canonical Branch:** `main` only
-- **Current Status:** **Chat 11 Complete with Disclosed Limitations** (Final validation, numerical reconciliation, reproducibility audit, and manuscript closure complete)
-- **Primary Audit Report:** [`research/CHAT11_FINAL_AUDIT_REPORT.md`](research/CHAT11_FINAL_AUDIT_REPORT.md)
-- **Authoritative Manuscript:** [`paper/MAIN_MANUSCRIPT.md`](paper/MAIN_MANUSCRIPT.md)
-- **Claim-to-Evidence Map:** [`research/CHAT10_CLAIM_TO_EVIDENCE_MAP.md`](research/CHAT10_CLAIM_TO_EVIDENCE_MAP.md)
-- **Project Handoff:** [`project/CHAT_HANDOFF.md`](project/CHAT_HANDOFF.md)
-- **Master Plan:** [`project/MASTER_EXECUTION_PLAN.md`](project/MASTER_EXECUTION_PLAN.md)
+## What the study does
 
----
+We built one pipeline (cgroup-scoped syscall tracing, ring-buffer transport, count features, a logistic-regression detector and containment through the cgroup v2 freezer) and measured each stage under a single protocol: five configurations, seven Docker workloads and ten repetitions, for 350 randomized runs.
 
-## Executive Summary & Research Scope
-This study investigates the practical boundary between kernel-space observation and user-space machine learning detection for cloud-native container runtimes. Using a controlled prototype and an offline 350-run experimental matrix, the research quantifies syscall tracepoint telemetry overhead, evaluates fixed-point Q16.16 arithmetic feasibility against floating-point inference, assesses detection trade-offs across diverse container workloads, and evaluates simulated mitigation latency.
+| Result | Value |
+| --- | --- |
+| Telemetry cost per recorded event | 12 to 15 µs (file, process), about 25 µs (connection) |
+| Throughput loss | none measurable at 180 events/s; 54% to 57% at 48,000 events/s |
+| Events lost | 0 of 8.87 million |
+| In-kernel Q16.16 classifier | no measurable overhead; agrees with the user-space classifier on every run |
+| In-kernel alert latency | median 11.4 µs after the triggering syscall (about 20 µs to user space) |
+| User-space feature path | median 9.1 ms after the run |
+| Detection | all 20 trained-anomaly runs flagged, no false positives; held-out connection burst missed in all 10 runs |
+| cgroup freeze | median 0.044 ms |
 
-The defensible contribution is an evidence-aligned empirical evaluation reporting both low telemetry overhead and significant detection failure modes (notably high false alarms during benign build churn and complete misses on held-out connection attacks), while clearly distinguishing measured software benchmarks from in-kernel execution and operating-system enforcement.
+## Repository layout
 
----
-
-## Frozen Evidence Baseline
-- **Primary-Study Baseline:** 40 studies = 36 journal articles + 4 peer-reviewed conference papers (90% peer-reviewed journals).
-- **Review 2 Reference Corpus:** 50 references = 40 primary studies + 10 supporting/background works.
-- **Experimental Dataset:** Exactly 350 immutable raw JSON runs across 35 configuration–workload cells (10 repetitions per cell) under `experiments/raw/`.
-
----
-
-## Repository Structure
 ```
 .
-├── README.md                                  # Canonical project source of truth
-├── paper/
-│   └── MAIN_MANUSCRIPT.md                     # Authoritative Harvard-style manuscript
-├── prototype/
-│   ├── bpf/                                   # Native eBPF C programs and loader
-│   │   ├── telemetry.bpf.c                    # Syscall tracepoint probe (ring buffer)
-│   │   ├── kernel_lr_feasibility.bpf.c        # Fixed-point Q16.16 linear classifier
-│   │   ├── telemetry_loader.c                 # Userspace ring-buffer consumer
-│   │   └── Makefile                           # Clang/LLVM build configuration
-│   ├── python/                                # Feature aggregation, ML scoring, policy
-│   │   ├── features.py                        # Fixed 9-feature sliding window aggregation
-│   │   ├── model.py                           # Logistic regression training & scoring
-│   │   └── policy.py                          # Multi-stage mitigation/rollback engine
-│   ├── tests/                                 # Unit, smoke, and feasibility tests
-│   │   ├── run_unit_tests.sh                  # Python unit test runner (4/4 PASS)
-│   │   ├── run_software_smoke.py              # End-to-end synthetic smoke pipeline (PASS)
-│   │   └── test_kernel_lr_feasibility.py      # Q16.16 vs Float numerical verification
-│   └── preflight.sh                           # Host environment and dependency audit
-├── experiments/
-│   ├── manifests/
-│   │   ├── experiment_matrix_manifest.json    # 35-cell experimental matrix specification
-│   │   └── env_manifest.json                  # Host hardware, kernel, and toolchain manifest
-│   ├── raw/                                   # 350 immutable raw JSON execution records
-│   ├── processed/                             # Six deterministic CSV/JSON summary tables
-│   ├── plots/                                 # Publication-grade SVG/PNG visualizations
-│   ├── scripts/
-│   │   ├── validate_matrix.py                 # Strict matrix schema & data validator
-│   │   ├── statistical_analysis.py            # Stratified descriptive statistics generator
-│   │   ├── process_results.py                 # Raw-to-summary processing pipeline
-│   │   ├── compute_stats.py                   # Statistical dispersion & hypothesis tests
-│   │   └── generate_plots.py                  # Visualization generation script
-│   └── README.md                              # Experiments package documentation & audit notice
-├── research/
-│   ├── CHAT11_FINAL_AUDIT_REPORT.md           # Authoritative Chat 11 closure report
-│   ├── CHAT10_CLAIM_TO_EVIDENCE_MAP.md        # Line-by-line claim-to-evidence matrix
-│   ├── CHAT09_SCIENTIFIC_INTEGRITY_CORRECTION.md # Categorization of empirical claims
-│   ├── CHAT08_CONTROLLED_EXPERIMENTS_EXECUTION.md# Matrix execution records & provenance
-│   ├── CHAT07_IMPLEMENTATION_AND_VALIDATION.md  # Prototype gates A–G validation
-│   └── PAPER_ACQUISITION_AND_ARCHIVE.md       # Full literature register with DOIs
-└── project/
-    ├── CHAT_HANDOFF.md                        # Active chat-to-chat operational handoff
-    ├── MASTER_EXECUTION_PLAN.md               # Multi-chat master execution roadmap
-    └── STATUS_CORRECTION_2026-10-13.md        # Authoritative status and scope corrections
+├── paper/                     Manuscript sources (LaTeX) and figure script
+│   ├── main.tex, sec_*.tex    Sections of the paper
+│   ├── references.bib
+│   ├── make_figures.py        Draws Figs. 1 to 6 from experiments/raw
+│   ├── figures/               Generated figures (PDF and PNG)
+│   └── build.sh               pdflatex + biber build
+├── prototype/                 The system under test
+│   ├── bpf/                   eBPF probe, in-kernel classifier, libbpf consumer, Makefile
+│   ├── python/                Workloads, features, model, policy, recorder
+│   ├── config/                Default pipeline configuration
+│   ├── tests/                 Unit tests and live-kernel integration tests
+│   └── preflight.sh           Host and toolchain check
+├── experiments/               Data and analysis
+│   ├── raw/                   The 350 final run records (one JSON file per run)
+│   ├── manifests/             Run order, experiment matrix, host and toolchain manifest
+│   ├── calibration/           Calibration windows and the frozen model
+│   ├── processed/             Summary tables generated from raw/
+│   ├── scripts/               Harness, calibration, processing and validation scripts
+│   └── superseded/            Datasets from before each correction (not used for results)
+└── literature/                Evidence base for the related-work comparison
+    ├── evidence_extraction.md 40-study extraction (36 journal, 4 conference)
+    └── quality_assessment.md  Qualitative quality assessment of the 40 studies
 ```
 
----
+## Where each part of the paper lives
 
-## Experimental Matrix Design
-Confirmed by [`experiments/manifests/experiment_matrix_manifest.json`](experiments/manifests/experiment_matrix_manifest.json):
-- **Total Experimental Runs:** Exactly 350 records (`run_{Config}_{Workload}_rep{0-9}.json`).
-- **Matrix Cells:** 35 cells (5 Configurations $\times$ 7 Workloads $\times$ 10 Repetitions).
-- **Configurations:**
-  - `A`: Baseline (uninstrumented container workload).
-  - `B`: Telemetry Overhead (eBPF syscall tracing + ring-buffer consumer).
-  - `C`: Userspace Float Inference (telemetry + scikit-learn Logistic Regression).
-  - `D`: Fixed-Point Feasibility (telemetry + Python Q16.16 integer scoring).
-  - `E`: Detection + Mitigation Workflow (telemetry + scoring + simulated rollback).
-- **Workloads:**
-  - Benign: `B1` (idle), `B2` (file processing), `B3` (process churn), `B4` (local socket client-server).
-  - Anomaly: `A1` (drop and execute), `A2` (read-only file sweep), `A3` (local connection burst).
+| Paper | Repository |
+| --- | --- |
+| Section IV, System Design | `prototype/bpf/`, `prototype/python/` |
+| Section V-B, Workloads (Table II) | `prototype/python/workloads.py` |
+| Section V-C and V-D, run procedure and matrix | `experiments/scripts/run_experiments.py`, `experiments/manifests/` |
+| Section V-E, Calibration | `experiments/scripts/calibrate_model.py`, `experiments/calibration/` |
+| Section V-G, Telemetry validation | `prototype/tests/`, `experiments/superseded/` |
+| Section VI, Results and Figs. 1 to 6 | `experiments/raw/`, `experiments/processed/`, `paper/make_figures.py` |
+| Section VI-F, Comparison with existing work | `literature/evidence_extraction.md` |
 
----
+## Reproducing the results
 
-## Validation Status & Execution Evidence
+**Check the published data (any machine with Python 3.12):**
 
-| Validation Check | Scope / Target | Command Executed | Result | Exit Code | Diagnostic Details |
-| :--- | :--- | :--- | :---: | :---: | :--- |
-| **Matrix Integrity** | All 350 raw JSON files | `python experiments/scripts/validate_matrix.py` | **PASS** | 0 | 35 cells $\times$ 10 reps verified; 0 schema violations, 0 nulls, 0 NaNs. |
-| **Raw Data Immutability** | All 350 raw JSON files | SHA-256 verification against baseline manifest | **PASS** | 0 | 100% byte-for-byte identical; 0 files modified or corrupted. |
-| **Descriptive Statistics** | Raw dataset | `python experiments/scripts/statistical_analysis.py` | **PASS** | 0 | Stratified cell and marginal summaries generated cleanly. |
-| **Processed Reproduction** | Summary tables | `python experiments/scripts/process_results.py` | **PASS** | 0 | Deterministically reproduces all 6 CSV/JSON tables with 0 content diffs. |
-| **Python Unit Tests** | Prototype core | `bash prototype/tests/run_unit_tests.sh` | **PASS** | 0 | 4/4 unit tests passed (`features`, `model`, `policy`, `kernel_lr_feasibility`). |
-| **Software Smoke Test** | Synthetic pipeline | `python prototype/tests/run_software_smoke.py` | **PASS** | 0 | Synthetic fixture ingestion, aggregation, scoring, and policy PASS. |
-| **Toolchain Preflight** | WSL2 environment | `bash prototype/preflight.sh` | **PASS** | 0 | Linux 6.6.87.2-WSL2, Clang 18.1.3, bpftool 7.4.0, libbpf verified. |
-| **Native BPF Compilation**| C probes & loader | `make -C prototype/bpf clean && make -C prototype/bpf` | **PASS** | 0 | Clean ELF objects (`telemetry.bpf.o`, `kernel_lr_feasibility.bpf.o`, `telemetry_loader`). |
-| **Live In-Kernel Load** | BPF program loading | `bpftool prog load prototype/bpf/telemetry.bpf.o ...` | **PASS / BLOCKED** | 0 / 1 | The 13 Oct matrix loaded the probe as root on WSL2 with full `CAP_BPF` / `CAP_SYS_ADMIN` privileges; only the later Chat 11 audit environment lacked privilege (`/proc/sys/kernel/unprivileged_bpf_disabled = 2`). |
+```bash
+pip install numpy scikit-learn matplotlib
+python3 experiments/scripts/validate_matrix.py     # checks all 350 records
+python3 experiments/scripts/process_results.py     # regenerates experiments/processed/
+python3 paper/make_figures.py                       # regenerates paper/figures/
+bash prototype/tests/run_unit_tests.sh              # unit tests (live-kernel tests skip without root)
+```
 
----
+`process_results.py` reproduces the committed tables in `experiments/processed/` byte for byte.
 
-## Independent Numerical Reconciliation
+**Rerun the experiment (Linux with root, Docker and an eBPF toolchain):**
 
-### 1. Configuration D Inference Latency
-The previous apparent conflict between $4.19\ \mu\text{s}$ and $4.238\ \mu\text{s}$ has been fully reconciled from the raw records:
-- **Exclusion of Non-Inference Run:** In run `run_D_B3_rep5.json`, zero events were consumed (`consumed_events = 0`), so no inference took place and $0.0\ \mu\text{s}$ was recorded. This record is excluded from valid inference measurements.
-- **Run-Weighted Mean of Valid Runs ($N=69$):** **$4.247\ \mu\text{s}$** ($4.2469\ \mu\text{s}$; median $3.634\ \mu\text{s}$; order-statistic IQR $1.475\ \mu\text{s}$; linear-interpolation IQR $1.475\ \mu\text{s}$).
-- **Summary Table Mean (`summary_by_configuration.csv`):** **$4.238\ \mu\text{s}$** ($4.2382\ \mu\text{s}$). The processing script (`process_results.py`) filtered out $0.0$ via `if r["latency"].get("inference_latency_us"):` (since `bool(0.0) is False`), calculating the B3 cell mean over the 9 active runs as $3.637\ \mu\text{s}$. The unweighted average of the seven workload cell means ($3.367, 3.956, 4.065, 4.247, 3.953, 3.637, 6.442\ \mu\text{s}$) yields exactly **$4.2382\ \mu\text{s}$**.
-- **Historical Grand Mean ($N=70$):** **$4.186\ \mu\text{s} \approx 4.19\ \mu\text{s}$**. This older figure resulted from diluting the sum of latencies ($293.034\ \mu\text{s}$) by all 70 raw entries including the non-inference zero observation ($293.034 / 70$), which is mathematically invalid as a summary of inference latency.
-- **Speedup Ratios (Config C vs. Valid Config D):** Comparing Config C float scikit-learn ($169.20\ \mu\text{s}$ mean, $76.24\ \mu\text{s}$ median) to valid Config D measurements yields **$39.84\times$** by run-weighted means ($169.20 / 4.247$), **$39.92\times$** by unweighted cell-mean averages ($169.20 / 4.238$), and **$20.98\times$** by medians ($76.24 / 3.634$). Both benchmarks measure **userspace Python execution** (Q16.16 integer arithmetic vs. scikit-learn float), characterizing algorithmic arithmetic feasibility rather than in-kernel execution.
+```bash
+bash prototype/preflight.sh                          # check kernel, clang, libbpf, bpftool, Docker
+make -C prototype/bpf                                # build probe and consumer
+sudo bash prototype/tests/run_integration_tests.sh   # live-kernel tests
+sudo python3 experiments/scripts/calibrate_model.py  # train and freeze the model (seed 999)
+sudo python3 experiments/scripts/run_experiments.py  # 350 runs in randomized order (seed 2026)
+```
 
-### 2. Telemetry Event Accounting
-Across the 280 instrumented runs (Configurations B, C, D, and E):
-- **Generated Events:** **16,001**
-- **Submitted Events:** **15,999** (difference of 2 unsubmitted events: 1 in `run_C_A1_rep1.json` and 1 in `run_D_B3_rep4.json`).
-- **Consumed Events:** **15,970** (difference of 29 unconsumed events across 23 runs where the harness polling loop terminated with residual events in the ring buffer).
-- **Reservation Failures:** **0**
-- **Sequence Gaps:** **0**
-- **Ring Buffer Drop Rate:** **$0.0000\%$**.
-- **Claim Boundary:** While ring-buffer transport had zero internal drops or gaps, the presence of 31 unsubmitted/unconsumed boundary events at harness exit precludes an unconditional "zero end-to-end event loss" claim.
+The original testbed was Ubuntu 24.04.3 LTS under WSL2 (kernel 6.6.87.2), Clang 18.1.3, libbpf 1.3.0, Docker 29.1.3, Python 3.12.3 and scikit-learn 1.4.1. The full manifest is in `experiments/manifests/env_manifest.json`.
 
-### 3. Key Detection Findings
-- **A1 Process Bursts:** 7/10 detected (Precision 1.00, Recall 0.70, F1 0.824).
-- **B3 Benign Churn (Builds):** 50%–80% False Positive Rate across C/D/E, demonstrating severe feature confounding with legitimate developer activity.
-- **A2 File Access Bursts:** 0% recall in C/D; 20% in E.
-- **A3 Connection Bursts:** 0% recall across all configurations (failure on held-out network pattern).
+## Superseded datasets
 
----
+Two silent defects in earlier versions produced plausible but invalid results (paper, Section V-G). The datasets from before each correction are kept in `experiments/superseded/` so that the effect of each fix can be inspected. See [`experiments/superseded/README.md`](experiments/superseded/README.md).
 
-## Reproduction Guide
+## Citation
 
-### Environment & Toolchain Prerequisites
-- **Operating System:** Linux x86_64 (tested on Ubuntu 24.04 LTS under WSL2; kernel 6.6.87.2-microsoft-standard-WSL2).
-- **Compilers & Tools:** Clang/LLVM 18.1.3, GCC 13.3.0, `make`, `bpftool v7.4.0`, `libbpf-dev` (v1.3.0).
-- **Python Runtime:** Python 3.12+ with `numpy` and `scikit-learn`.
+See [`CITATION.cff`](CITATION.cff). Until the paper is published, please cite it as:
 
-### Step-by-Step Reproduction Commands
+> Sujit Sai Y, Giri Nikhil Vaishnav, Shaik Mohammad Asif, and Ragavan K, "eBPF-Assisted Machine Learning for Cloud-Native Runtime Security: Telemetry Overhead, In-Kernel Inference, and Containment Trade-offs," manuscript under review, 2026.
 
-1. **Verify Raw Data Integrity:**
-   ```bash
-   python experiments/scripts/validate_matrix.py
-   ```
+## Contact
 
-2. **Run Descriptive Statistics:**
-   ```bash
-   python experiments/scripts/statistical_analysis.py
-   ```
-
-3. **Reprocess Derived Summary Tables (Optional / Verification):**
-   ```bash
-   python experiments/scripts/process_results.py
-   ```
-
-4. **Execute Prototype Unit Tests:**
-   ```bash
-   cd prototype && python -m unittest discover -s tests -p 'test_*.py' -v && cd ..
-   ```
-
-5. **Execute Prototype Software Smoke Pipeline:**
-   ```bash
-   cd prototype && python tests/run_software_smoke.py && cd ..
-   ```
-
-6. **Compile Native eBPF Programs (Requires Linux/WSL2):**
-   ```bash
-   make -C prototype/bpf clean && make -C prototype/bpf
-   ```
-
----
-
-## Remaining Disclosed Limitations & Next Actions
-1. **Live Kernel Probe Loading (BLOCKED):** `sys_bpf(BPF_PROG_LOAD)` requires elevated root privileges or `CAP_BPF` on Linux hosts where `/proc/sys/kernel/unprivileged_bpf_disabled = 2`. Native compilation and BPF verifier feasibility are established, but live probe evaluation remains future work.
-2. **Formula-Derived Latency:** Detection latency values ($T_{\text{detect}}$) are additive architectural estimates incorporating component timings and assumed queuing constants, not direct hardware timestamp intervals.
-3. **Simulated Mitigation:** Configuration E measures Python policy state transitions with synthetic delays; active operating-system enforcement (cgroup v2 freezing, iptables rules) remains simulated.
-4. **Submission Status:** The manuscript is finalized and fully aligned with verified evidence. Reviewers and readers should treat all findings within the disclosed methodological bounds.
+Corresponding author: Ragavan K, ragavan.k@vit.ac.in

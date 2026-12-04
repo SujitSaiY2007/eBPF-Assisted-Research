@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 # Add project root to path
-PROJECT_ROOT = Path("/home/sujitsaiy/cncs")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "experiments" / "scripts"))
 from calibrate_model import run_calibration_telemetry
 

@@ -1,40 +1,40 @@
-# CHAT 07 Prototype / Experimental Infrastructure
+# Prototype
 
-This directory implements the minimum infrastructure frozen by CHAT 06.
+The system under test: a cgroup-scoped eBPF syscall probe, a libbpf ring-buffer consumer, count features, a logistic-regression detector (in user space or in the probe) and a staged response that can freeze the container's cgroup.
 
-## Scope
+```
+container workload → eBPF tracepoints (execve, openat, connect, unlink, unlinkat)
+  → cgroup filter → ring buffer → consumer (JSON lines)
+  → 1 s windows of 5 counts → logistic regression (float in user space, or Q16.16 in the probe)
+  → OBSERVE / DETECT-LOG / CONTROLLED-MITIGATION (cgroup freeze) / ROLLBACK
+```
 
-Pipeline: container workload -> eBPF syscall/process telemetry -> BPF ring buffer -> user-space event stream -> 1 s feature aggregation -> Logistic Regression -> risk decision -> staged policy -> experiment recorder.
+| Path | Contents |
+| --- | --- |
+| `bpf/telemetry.bpf.c` | Kernel probe: cgroup filter, counters, ring-buffer records, optional in-kernel classifier |
+| `bpf/kernel_lr_feasibility.bpf.c` | Stand-alone Q16.16 classifier used by the feasibility test |
+| `bpf/telemetry_loader.c` | libbpf consumer: loads, arms and drains the probe, writes JSON lines |
+| `bpf/Makefile` | Builds the probe objects and the consumer with Clang |
+| `python/workloads.py` | The seven workloads (B1 to B4, A1 to A3) |
+| `python/features.py` | Per-window count features |
+| `python/model.py` | Logistic regression training and scoring |
+| `python/policy.py` | Staged response state machine (the cgroup freeze and thaw are driven by `experiments/scripts/run_experiments.py`) |
+| `python/recorder.py` | Reproducibility manifest writer |
+| `config/default.json` | Default pipeline configuration |
+| `tests/` | Unit tests (`run_unit_tests.sh`) and live-kernel integration tests (`run_integration_tests.sh`, needs root) |
+| `preflight.sh` | Checks the kernel, toolchain and Docker |
 
-The kernel-local fixed-point classifier is a feasibility-gated extension and is not part of the primary path until the user-space path and telemetry accounting are validated.
+## Requirements
 
-## Host requirements
+Linux x86-64 with cgroup v2, BTF and tracefs; Clang/LLVM with the BPF target, libbpf, bpftool, Docker, Python 3.12 and the packages in `requirements.txt`. The probe, consumer and harness run as root.
 
-The pinned baseline is Ubuntu 24.04 LTS x86-64 with the exact installed 6.8-series kernel package recorded by preflight. Required tooling includes Docker Engine, libbpf/libbpf-dev, bpftool, Clang/LLVM with BPF target support, a C compiler, Python 3 and the dependencies in requirements.txt.
+## Build and test
 
-## Quick start
+```bash
+bash prototype/preflight.sh
+make -C prototype/bpf
+bash prototype/tests/run_unit_tests.sh                # no root needed; live-kernel tests are skipped
+sudo bash prototype/tests/run_integration_tests.sh    # builds the probe and runs every test against the live kernel
+```
 
-1. cd prototype
-2. bash preflight.sh
-3. make -C bpf
-4. ./bpf/telemetry_loader ./bpf/telemetry.bpf.o --duration 10 > run/events.jsonl
-5. python3 -m python.smoke --events run/events.jsonl
-
-## Workloads
-
-B1 idle/service baseline; B2 synthetic file processing; B3 bounded process churn; B4 local client/server. Safe bounded anomaly scenarios are A1 process-execution burst, A2 abnormal synthetic-file access and A3 local connection burst. Example: python3 -m python.workloads B2 --duration 10 --seed 7. No external target is used.
-
-## Validation order
-
-1. preflight
-2. BPF build/load
-3. ring-buffer accounting
-4. container/cgroup identity
-5. feature aggregation
-6. reference LR inference
-7. policy state machine
-8. reproducibility manifest
-9. complete smoke path
-10. kernel-local fixed-point LR feasibility gate
-
-Final experiment matrices are deliberately outside CHAT 07.
+The live-kernel tests (Section V-G of the paper) check the cgroup filter, that the in-kernel classifier alerts exactly when its logit reaches zero, and that the consumer stays alive under event load. The Q16.16 export of the model is done in `experiments/scripts/calibrate_model.py`. The experiment harness that drives this prototype is in [`../experiments/scripts/`](../experiments/scripts/).
