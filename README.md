@@ -5,7 +5,7 @@
 Sujit Sai Y, Giri Nikhil Vaishnav, Shaik Mohammad Asif, and Ragavan K
 School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, India
 
-This repository is the companion artifact for the paper above. It holds the eBPF probe, the user-space consumer and harness, the 350 run records behind every reported number, the processed tables, the script that draws the paper's figures, and the LaTeX sources of the manuscript.
+This repository is the companion artifact for the paper above. It holds the eBPF probe, the user-space consumer and harness, the 350 run records behind every reported number, the processed tables, and the script that draws the paper's figures.
 
 > **Paper status:** submitted for journal review. The citation will be updated when the paper is published.
 > All results in the paper come from commit [`d0870ab`](https://github.com/SujitSaiY2007/eBPF-Assisted-Research/tree/d0870ab5ff01040826bee779678aa974a5dfb604). Later commits reorganise files, documentation and script paths only; the run records, manifests, calibration data and processed tables are unchanged.
@@ -29,12 +29,9 @@ We built one pipeline (cgroup-scoped syscall tracing, ring-buffer transport, cou
 
 ```
 .
-├── paper/                     Manuscript sources (LaTeX) and figure script
-│   ├── main.tex, sec_*.tex    Sections of the paper
-│   ├── references.bib
+├── paper/                     Figures of the paper
 │   ├── make_figures.py        Draws Figs. 1 to 7 (1 to 6 from experiments/raw)
-│   ├── figures/               Generated figures (PDF and PNG)
-│   └── build.sh               pdflatex + biber build
+│   └── figures/               Generated figures (PDF and PNG)
 ├── prototype/                 The system under test
 │   ├── bpf/                   eBPF probe, in-kernel classifier, libbpf consumer, Makefile
 │   ├── python/                Workloads, features, model, policy, recorder
